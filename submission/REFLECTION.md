@@ -19,4 +19,15 @@ Answer briefly, in your own words. This is graded on reasoning, not length.
    answers well that flat chunk retrieval (`embed.py`) would struggle with, and
    one where the graph is overkill.
 
-_Write your answers below._
+**1. The flywheel — which step breaks most silently?**
+`build_preference_pairs` relies on exact prompt string matching (`_norm`) to pair ok vs error turns. In production, the same question may be phrased slightly differently ("Can I return..." vs "Can you return..."), so the pairing silently produces fewer DPO candidates than expected — no error, just empty output. Detect by alerting when `len(pairs)` drops below a threshold relative to total traces in a window.
+
+**2. Decontamination — what goes wrong if skipped?**
+The eval set measures generalization to holdout prompts. If a prompt appears in both eval and training, the model has effectively seen the answer during training. Evaluation metrics (accuracy, reward score) overestimate real-world performance — the lie shows up as a suspicious gap between high eval scores and poor production behavior.
+
+**3. Point-in-time — one dangerous feature to join without ASOF?**
+In a recommendation system, "user's total purchases this month" — if computed naively at prediction time using the latest snapshot, you might include purchases that happened *after* the recommendation was served. This inflates apparent model accuracy and hides the real causal effect of recommendations.
+
+**4. Graph vs vector — one good KG question, one overkill.**
+Good: "Where does a widget ship from?" — needs 2 hops (widget → accessory → Hanoi). Vector RAG fails because no single chunk contains both facts.
+Overkill: "Is a widget returnable?" — single fact in one sentence, a simple keyword lookup or 1-chunk retrieval answers it correctly, no graph traversal needed.
